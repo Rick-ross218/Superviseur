@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NetWatch — Supervision & Bureau à Distance</title>
+<link rel="stylesheet" href="app.css">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login">
+  <div class="lg-grid"></div>
+  <div class="lg-box">
+    <div class="lg-tag">Supervision & Contrôle Réseau</div>
+    <div class="lg-name">NETWATCH</div>
+    <div class="lg-sub">Accès réservé aux administrateurs</div>
+    <div class="lg-err" id="lgE">⚠ Identifiants incorrects</div>
+    <div class="lf"><label>Identifiant</label><input type="text" id="lU" value="admin"></div>
+    <div class="lf"><label>Mot de passe</label><input type="password" id="lP" value="admin123"></div>
+    <button class="lg-btn" onclick="doLogin()"><span>ACCÈS AU SYSTÈME</span></button>
+    <div class="lg-hint">DEMO : admin / admin123</div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="top">
+    <div class="tb-l">
+      <span class="brand">NETWATCH</span>
+      <div class="vsep"></div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <div class="li-dot"></div>
+        <span class="li-txt">Détection passive active</span>
+      </div>
+      <div class="det-status" id="detSt">🔈 Écoute ARP/DHCP — aucune activité</div>
+    </div>
+    <div class="tb-r">
+      <span id="clk">--:--:--</span>
+      <button class="nbtn" onclick="goPage('alerts')">🔔<span class="nbadge" id="nc">0</span></button>
+      <div class="uchip"><div class="uav">A</div><span class="unm">Administrateur</span></div>
+      <button class="qbtn" onclick="doLogout()">⏻ QUITTER</button>
+    </div>
+  </div>
+
+  <div class="body">
+    <div class="nav">
+      <div class="ni active" id="ni-dash" onclick="goPage('dash')">⬡<div class="tip">Tableau de bord</div></div>
+      <div class="ni" id="ni-mon" onclick="goPage('mon')">⊕<div class="tip">Surveillance</div></div>
+      <div class="ndiv"></div>
+      <div class="ni" id="ni-disc" onclick="goPage('disc')">◎<span class="ni-dot" id="nid-disc" style="background:var(--a);display:none"></span><div class="tip">Découvertes</div></div>
+      <div class="ni" id="ni-alerts" onclick="goPage('alerts')">⚠<span class="ni-dot" id="nid-alerts" style="background:var(--r);display:none"></span><div class="tip">Alertes</div></div>
+    </div>
+
+    <div class="pages">
+
+      <!-- ══ DASHBOARD ══ -->
+      <div class="pg active" id="pg-dash">
+        <div class="kpi-bar">
+          <div class="kpi kt"><div class="kpi-stripe"></div><div class="kl">Équipements</div><div class="kv" id="kT">0</div><div class="ks">détectés auto</div></div>
+          <div class="kpi ko"><div class="kpi-stripe"></div><div class="kl">En ligne</div><div class="kv" id="kO">0</div><div class="ks">actifs</div></div>
+          <div class="kpi kf"><div class="kpi-stripe"></div><div class="kl">Hors ligne</div><div class="kv" id="kF">0</div><div class="ks">déconnectés</div></div>
+          <div class="kpi kn" style="cursor:pointer" onclick="goPage('disc')"><div class="kpi-stripe"></div><div class="kl">Nouveaux</div><div class="kv" id="kN">0</div><div class="ks">à identifier</div></div>
+          <div class="kpi kb"><div class="kpi-stripe"></div><div class="kl">Bloqués</div><div class="kv" id="kB">0</div><div class="ks">accès refusé</div></div>
+        </div>
+        <div class="dsplit">
+          <div class="dev-area">
+            <div class="dtb">
+              <div class="dtb-l">
+                <span class="sec-lbl">Équipements réseau</span>
+                <div class="fbr">
+                  <button class="fb on" id="fb-all" onclick="setF('all')">Tous</button>
+                  <button class="fb" id="fb-on" onclick="setF('on')">En ligne</button>
+                  <button class="fb" id="fb-off" onclick="setF('off')">Hors ligne</button>
+                  <button class="fb" id="fb-new" onclick="setF('new')">Nouveaux</button>
+                </div>
+              </div>
+              <input class="srch" id="srch" placeholder="Rechercher..." oninput="renderCards()">
+            </div>
+            <div class="dg" id="devGrid"></div>
+          </div>
+
+          <!-- RIGHT PANEL -->
+          <div class="rp">
+            <div class="rp-hd"><div class="rp-title" id="rpTitle">Panneau de contrôle</div></div>
+            <div class="rp-empty" id="rpEmpty">
+              <div class="rp-empty-ico">🖥️</div>
+              <div class="rp-empty-txt">Sélectionnez un équipement<br>pour le contrôler</div>
+            </div>
+            <div class="rp-body" id="rpBody" style="display:none">
+              <div class="ri-top">
+                <div class="ri-ico" id="rpIco"></div>
+                <div>
+                  <div class="ri-name" id="rpName"></div>
+                  <div class="ri-meta" id="rpMeta"></div>
+                  <div class="ri-stat" id="rpStat"></div>
+                </div>
+              </div>
+              <table class="rit" id="rpInfo"></table>
+
+              <!-- REMOTE DESKTOP — most prominent -->
+              <div class="sh">🖥️ Bureau à distance</div>
+              <button class="rd-btn" onclick="openRD()">
+                <span class="rd-btn-ico">🖥️</span>
+                OUVRIR LE BUREAU À DISTANCE
+              </button>
+
+              <!-- POWER -->
+              <div class="sh">⚡ Alimentation</div>
+              <div class="cbg">
+                <div class="cb c1" id="cb-wake" onclick="act('wake')"><span class="cb-i">⚡</span>Wake on LAN</div>
+                <div class="cb c2" id="cb-reboot" onclick="act('reboot')"><span class="cb-i">🔄</span>Redémarrer</div>
+                <div class="cb c3" id="cb-shutdown" onclick="act('shutdown')"><span class="cb-i">⏻</span>Éteindre</div>
+                <div class="cb c4" id="cb-ping" onclick="act('ping')"><span class="cb-i">📡</span>Ping test</div>
+              </div>
+
+              <!-- NETWORK -->
+              <div class="sh">🌐 Contrôle réseau</div>
+              <div class="cbg">
+                <div class="cb c5" onclick="act('portscan')"><span class="cb-i">🔍</span>Scan de ports</div>
+                <div class="cb c6" id="cb-isolate" onclick="act('isolate')"><span class="cb-i">🔒</span>Isoler</div>
+                <div class="cb c7" id="cb-block" onclick="act('block')"><span class="cb-i">🚫</span>Bloquer accès</div>
+                <div class="cb c8" onclick="act('rename')"><span class="cb-i">✏️</span>Renommer</div>
+              </div>
+
+              <!-- TERMINAL -->
+              <div class="sh">💻 Terminal</div>
+              <div class="term" id="rpTerm"><span class="tl d">$ prêt...</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ MONITORING ══ -->
+      <div class="pg" id="pg-mon">
+        <div class="page-wrap">
+          <div class="ph"><div><div class="ph-t">Surveillance temps réel</div><div class="ph-s">// Ping automatique toutes les 12s</div></div></div>
+          <div class="card"><div class="tw"><table>
+            <thead><tr><th>Équipement</th><th>IP</th><th>Statut</th><th>Ping</th><th>Activité</th><th>Uptime</th><th>Bloqué</th><th>Isolé</th><th>Contrôle</th><th>Vu le</th></tr></thead>
+            <tbody id="monTb"></tbody>
+          </table></div></div>
+        </div>
+      </div>
+
+      <!-- ══ DISCOVERY ══ -->
+      <div class="pg" id="pg-disc">
+        <div class="page-wrap">
+          <div class="ph">
+            <div><div class="ph-t">Découvertes automatiques</div><div class="ph-s">// Détection passive ARP/DHCP/mDNS</div></div>
+            <button class="pact g" onclick="acceptAll()">✓ Tout accepter</button>
+          </div>
+
+          <!-- Detection log -->
+          <div class="det-log">
+            <div class="dl-hd">
+              <span class="dl-title">Journal de détection passive</span>
+              <span class="dl-mode">🔈 Mode écoute — pas de scan actif</span>
+            </div>
+            <div class="dl-entries" id="dlEntries">
+              <span class="tl d">Système en écoute — les nouvelles connexions apparaissent ici...</span>
+            </div>
+          </div>
+
+          <div style="font-family:var(--f);font-size:8px;color:var(--a);text-transform:uppercase;letter-spacing:2px;margin-bottom:10px">⚠ En attente d'identification (<span id="pCnt">0</span>)</div>
+          <div class="card" style="margin-bottom:16px"><div class="tw"><table>
+            <thead><tr><th>IP détectée</th><th>MAC</th><th>Fabricant</th><th>Type suggéré</th><th>Méthode</th><th>Détecté à</th><th>Action</th></tr></thead>
+            <tbody id="pendTb"></tbody>
+          </table></div></div>
+
+          <div style="font-family:var(--f);font-size:8px;color:var(--dim);text-transform:uppercase;letter-spacing:2px;margin-bottom:10px">✅ Équipements approuvés</div>
+          <div class="card"><div class="tw"><table>
+            <thead><tr><th>Nom</th><th>IP</th><th>MAC</th><th>Type</th><th>Statut</th><th>1ère détection</th></tr></thead>
+            <tbody id="appTb"></tbody>
+          </table></div></div>
+        </div>
+      </div>
+
+      <!-- ══ ALERTS ══ -->
+      <div class="pg" id="pg-alerts">
+        <div class="page-wrap">
+          <div class="ph">
+            <div><div class="ph-t">Journal des alertes</div><div class="ph-s">// Incidents détectés</div></div>
+            <button class="pact r" onclick="clearAlerts()">🗑 Effacer</button>
+          </div>
+          <div class="card"><div class="tw"><table>
+            <thead><tr><th>Niveau</th><th>Source</th><th>Message</th><th>Horodatage</th></tr></thead>
+            <tbody id="altTb"></tbody>
+          </table></div></div>
+        </div>
+      </div>
+
+    </div><!-- /pages -->
+  </div><!-- /body -->
+</div><!-- /app -->
+
+<!-- ══════════════════════════════
+     REMOTE DESKTOP WINDOW
+══════════════════════════════ -->
+<div class="rdw-overlay" id="rdOverlay">
+  <div class="rdw" id="rdWin">
+    <div class="rdw-bar">
+      <div class="rdw-title">
+        <span class="rdw-ico">🖥️</span>
+        <div>
+          <div class="rdw-name" id="rdTitle">Bureau à distance</div>
+          <div class="rdw-sub" id="rdSub">Connexion en cours...</div>
+        </div>
+      </div>
+      <div class="rdw-wins">
+        <div class="wdot min" onclick="rdMin()" title="Réduire">—</div>
+        <div class="wdot max" title="Agrandir">□</div>
+        <div class="wdot cls" onclick="closeRD()" title="Fermer">✕</div>
+      </div>
+    </div>
+    <div class="rdw-tabs">
+      <div class="rtab active" id="tab-ssh" onclick="rdTab('ssh')">🔐 SSH Terminal</div>
+      <div class="rtab" id="tab-vnc" onclick="rdTab('vnc')">🖥️ Bureau VNC</div>
+      <div class="rtab" id="tab-ns" onclick="rdTab('ns')">📡 Netstat</div>
+      <div class="rtab" id="tab-fm" onclick="rdTab('fm')">📁 Fichiers</div>
+      <div class="rtab" id="tab-pm" onclick="rdTab('pm')">⚙️ Processus</div>
+    </div>
+    <div class="rdw-content">
+
+      <!-- SSH TERMINAL -->
+      <div class="rtab-pane active" id="pane-ssh">
+        <div class="ssh-term" id="sshTerm"></div>
+        <div class="ssh-input-row">
+          <span class="ssh-prompt" id="sshPrompt">root@device:~$</span>
+          <input class="ssh-input" id="sshIn" placeholder="entrez une commande..." autocomplete="off">
+          <button class="ssh-exec" onclick="sshExec()">⏎ EXEC</button>
+        </div>
+      </div>
+
+      <!-- VNC SCREEN -->
+      <div class="rtab-pane" id="pane-vnc">
+        <div class="vnc-screen" id="vncScreen">
+          <div class="vnc-conn" id="vncConn">
+            <div class="vnc-conn-ico">📡</div>
+            <div class="vnc-conn-txt">CONNEXION VNC EN COURS...</div>
+            <div class="vnc-conn-bar"><div class="vnc-conn-fill"></div></div>
+          </div>
+          <div class="vnc-desktop" id="vncDesktop" style="display:none">
+            <div class="vnc-wallpaper"></div>
+            <!-- Desktop icons -->
+            <div class="vnc-icon" style="top:20px;left:20px" onclick="openVncWin('terminal')"><div class="vi-ico">🖤</div><div class="vi-name">Terminal</div></div>
+            <div class="vnc-icon" style="top:20px;left:90px" onclick="openVncWin('files')"><div class="vi-ico">📁</div><div class="vi-name">Fichiers</div></div>
+            <div class="vnc-icon" style="top:20px;left:160px" onclick="openVncWin('settings')"><div class="vi-ico">⚙️</div><div class="vi-name">Paramètres</div></div>
+            <div class="vnc-icon" style="top:20px;left:230px" onclick="openVncWin('browser')"><div class="vi-ico">🌐</div><div class="vi-name">Navigateur</div></div>
+            <!-- Taskbar -->
+            <div class="vnc-taskbar">
+              <div class="vnc-start">⬡ START</div>
+              <div style="font-family:var(--f);font-size:9px;color:var(--dim);margin-left:10px" id="vncTaskItems"></div>
+              <div class="vnc-tray-clock" id="vncClk">--:--</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- NETSTAT -->
+      <div class="rtab-pane" id="pane-ns">
+        <div class="ns-body">
+          <div style="font-family:var(--f);font-size:8px;color:var(--dim);text-transform:uppercase;letter-spacing:2px;margin-bottom:10px">Connexions réseau actives</div>
+          <table class="ns-table"><thead><tr><th>Protocole</th><th>Adresse locale</th><th>Adresse distante</th><th>État</th><th>PID</th></tr></thead><tbody id="nsTb"></tbody></table>
+        </div>
+      </div>
+
+      <!-- FILE MANAGER -->
+      <div class="rtab-pane" id="pane-fm">
+        <div class="fm-body">
+          <div class="fm-tree" id="fmTree"></div>
+          <div class="fm-files" id="fmFiles"></div>
+        </div>
+      </div>
+
+      <!-- PROCESS MANAGER -->
+      <div class="rtab-pane" id="pane-pm">
+        <div class="pm-body">
+          <div style="font-family:var(--f);font-size:8px;color:var(--dim);text-transform:uppercase;letter-spacing:2px;margin-bottom:10px">Processus en cours d'exécution</div>
+          <table class="ns-table"><thead><tr><th>PID</th><th>Nom</th><th>Utilisateur</th><th>CPU%</th><th>MEM%</th><th>État</th><th>Action</th></tr></thead><tbody id="pmTb"></tbody></table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- IDENTIFY MODAL -->
+<div class="ov" id="idOv">
+  <div class="modal">
+    <div class="m-t">Identification d'équipement</div>
+    <div class="m-d">// Appareil détecté passivement sur le réseau</div>
+    <div class="di-g" id="diG"></div>
+    <div class="mr"><div class="fg"><label>Nom</label><input id="iN" type="text"></div><div class="fg"><label>Type</label><select id="iT"><option>Ordinateur</option><option>Routeur</option><option>Switch</option><option>Serveur</option><option>Pare-feu</option><option>Borne WiFi</option><option>Imprimante</option><option>Smartphone</option><option>Caméra IP</option><option>Inconnu</option></select></div></div>
+    <div class="mr"><div class="fg full"><label>Localisation</label><input id="iL" type="text"></div></div>
+    <div class="mr"><div class="fg full"><label>Autorisation</label><select id="iA"><option value="ok">✅ Approuver</option><option value="blk">🚫 Bloquer</option><option value="wt">👁 Surveiller</option></select></div></div>
+    <div class="ma"><button class="bc" onclick="closeId()">Annuler</button><button class="bok" onclick="confirmId()"><span>IDENTIFIER →</span></button></div>
+    <input type="hidden" id="iPid">
+  </div>
+</div>
+
+<!-- RENAME MODAL -->
+<div class="ov" id="rnOv">
+  <div class="modal" style="width:340px">
+    <div class="m-t">✏️ Renommer</div>
+    <div class="m-d">// Modifier le nom et la localisation</div>
+    <div class="mr"><div class="fg full"><label>Nom</label><input id="rnN" type="text"></div></div>
+    <div class="mr"><div class="fg full"><label>Localisation</label><input id="rnL" type="text"></div></div>
+    <div class="ma"><button class="bc" onclick="closeRn()">Annuler</button><button class="bok" onclick="confRn()"><span>ENREGISTRER</span></button></div>
+    <input type="hidden" id="rnId">
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════
+//  STATE
+// ══════════════════════════════════
+const S = {
+  devices:[], pending:[], alerts:[], detLog:[],
+  pings:{}, uptimes:{},
+  nId:1, nPid:1, nAid:1,
+  sel:null, flt:'all',
+  rdDev:null
+};
+
+const ICO = {Routeur:'🌐',Switch:'🔀',Serveur:'🖥️',Ordinateur:'💻','Pare-feu':'🛡️','Borne WiFi':'📶',Imprimante:'🖨️',Smartphone:'📱','Caméra IP':'📷',Inconnu:'❓'};
+
+// Detection methods (passive, not scanning)
+const DETECT_METHODS = ['ARP broadcast','DHCP request','mDNS announcement','NetBIOS','LLDP frame','SSDP discover'];
+
+const VD = [
+  {p:'A4:C3:F0',v:'Apple Inc.',t:'Ordinateur'},{p:'00:50:56',v:'VMware Inc.',t:'Serveur'},
+  {p:'B8:27:EB',v:'Raspberry Pi',t:'Serveur'},{p:'00:1A:2B',v:'Cisco Systems',t:'Routeur'},
+  {p:'CC:46:D6',v:'Cisco Meraki',t:'Borne WiFi'},{p:'F0:18:98',v:'Samsung',t:'Ordinateur'},
+  {p:'28:D2:44',v:'NETGEAR',t:'Borne WiFi'},{p:'E0:CB:4E',v:'Xiaomi',t:'Smartphone'},
+  {p:'3C:5A:B4',v:'Google LLC',t:'Ordinateur'},{p:'08:00:27',v:'Oracle VirtualBox',t:'Serveur'},
+  {p:'AC:84:C6',v:'Dell Inc.',t:'Ordinateur'},{p:'00:14:22',v:'Dell Networking',t:'Switch'},
+  {p:'4C:ED:FB',v:'HP Inc.',t:'Imprimante'},{p:'00:1E:68',v:'Cisco-Linksys',t:'Routeur'},
+  {p:'C8:3A:35',v:'Tenda',t:'Borne WiFi'},{p:'DC:A6:32',v:'Raspberry Pi Ltd',t:'Serveur'},
+  {p:'FC:EC:DA',v:'Ubiquiti',t:'Borne WiFi'},{p:'00:0D:B9',v:'PC Engines',t:'Routeur'},
+  {p:'00:E0:4C',v:'Realtek',t:'Ordinateur'},{p:'00:25:22',v:'Intel Corp.',t:'Ordinateur'},
+];
+const SUB=['1','2','3','10','20'];
+let pQ=[],pShow=false,curPg='dash';
+let clkI,pingI,detectI;
+const SSH_CMDS = {};
+
+// ══════════════════════════════════
+//  AUTH
+// ══════════════════════════════════
+function doLogin(){
+  if(document.getElementById('lU').value==='admin'&&document.getElementById('lP').value==='admin123'){
+    document.getElementById('login').style.display='none';
+    document.getElementById('app').classList.add('on');
+    boot();
+  } else document.getElementById('lgE').style.display='block';
+}
+document.getElementById('lP').addEventListener('keydown',e=>{ if(e.key==='Enter') doLogin(); });
+function doLogout(){
+  document.getElementById('login').style.display='flex';
+  document.getElementById('app').classList.remove('on');
+  [clkI,pingI].forEach(clearInterval);
+  clearTimeout(detectI);
+  Object.assign(S,{devices:[],pending:[],alerts:[],detLog:[],pings:{},uptimes:{},nId:1,nPid:1,nAid:1,sel:null,rdDev:null});
+}
+
+// ══════════════════════════════════
+//  BOOT
+// ══════════════════════════════════
+function boot(){
+  clkI = setInterval(()=>{ const t=new Date().toLocaleTimeString('fr-FR'); document.getElementById('clk').textContent=t; const vc=document.getElementById('vncClk'); if(vc) vc.textContent=t.slice(0,5); }, 1000);
+  document.getElementById('clk').textContent = new Date().toLocaleTimeString('fr-FR');
+  seed();
+  pingI = setInterval(pingLoop, 12000);
+  // Passive detection: irregular intervals (not continuous)
+  schedDetect();
+  renderAll();
+  // First devices appear as if they were already on network when admin logs in
+  setTimeout(()=>{ autoDetect('ARP broadcast'); }, 4000);
+  setTimeout(()=>{ autoDetect('DHCP request'); }, 11000);
+}
+
+function seed(){
+  [
+    {ip:'192.168.1.1',  mac:'00:1E:68:AA:11:01',v:'Cisco-Linksys',   t:'Routeur',    n:'Routeur-Gateway', l:'Salle Serveurs'},
+    {ip:'192.168.1.2',  mac:'00:14:22:BB:33:02',v:'Dell Networking',  t:'Switch',     n:'Switch-Core',     l:'Baie Réseau A'},
+    {ip:'192.168.1.3',  mac:'FC:EC:DA:CC:44:03',v:'Ubiquiti',         t:'Switch',     n:'Switch-Étage1',   l:'Étage 1'},
+    {ip:'192.168.1.10', mac:'00:0C:29:CC:55:04',v:'Oracle VirtualBox',t:'Serveur',    n:'Serveur-Web',     l:'Datacenter'},
+    {ip:'192.168.1.11', mac:'00:50:56:DD:77:05',v:'VMware Inc.',      t:'Serveur',    n:'Serveur-BDD',     l:'Datacenter'},
+    {ip:'192.168.1.12', mac:'B8:27:EB:EE:88:06',v:'Raspberry Pi',    t:'Serveur',    n:'Serveur-DNS',     l:'Datacenter'},
+    {ip:'192.168.1.254',mac:'00:1A:2B:FF:99:07',v:'Cisco Systems',   t:'Pare-feu',   n:'Firewall-01',     l:'Entrée Réseau'},
+    {ip:'192.168.2.1',  mac:'CC:46:D6:AA:BB:08',v:'Cisco Meraki',    t:'Borne WiFi', n:'WiFi-Rdc',        l:'Rez-de-chaussée'},
+    {ip:'192.168.2.2',  mac:'28:D2:44:BB:CC:09',v:'NETGEAR',         t:'Borne WiFi', n:'WiFi-Étage1',     l:'Étage 1'},
+    {ip:'192.168.1.50', mac:'AC:84:C6:12:34:10',v:'Dell Inc.',       t:'Ordinateur', n:'PC-Admin',        l:'Bureau Admin'},
+    {ip:'192.168.1.51', mac:'A4:C3:F0:56:78:11',v:'Apple Inc.',      t:'Ordinateur', n:'MacBook-DSI',     l:'DSI'},
+    {ip:'192.168.1.52', mac:'4C:ED:FB:90:12:12',v:'HP Inc.',         t:'Imprimante', n:'Imprimante-Rdc',  l:'Rez-de-chaussée'},
+  ].forEach(d=>{
+    const ms=rnd(4,45);
+    S.devices.push({id:S.nId++,name:d.n,ip:d.ip,mac:d.mac,vendor:d.v,type:d.t,loc:d.l,
+      status:'online',blocked:false,isolated:false,firstSeen:new Date(),lastSeen:new Date(),pingMs:ms});
+    S.pings[d.ip]=ms; S.uptimes[d.ip]=rnd(60,4320);
+    detLog(`${d.ip} — ${d.v} — identifié au démarrage`,'');
+  });
+  addAlert('Système','Détection passive initialisée — écoute ARP/DHCP/mDNS démarrée','info');
+}
+
+// ══════════════════════════════════
+//  PASSIVE DETECTION (not a scanner)
+// ══════════════════════════════════
+// Devices connect naturally; system listens passively
+function schedDetect(){
+  // Irregular interval simulating organic device connections
+  const delay = rnd(12000, 25000);
+  detectI = setTimeout(()=>{ autoDetect(DETECT_METHODS[rnd(0,DETECT_METHODS.length)]); schedDetect(); }, delay);
+}
+
+function macRnd(p){ const h=()=>rnd(0,255).toString(16).padStart(2,'0').toUpperCase(); return`${p}:${h()}:${h()}:${h()}`; }
+function ipRnd(){ return`192.168.${SUB[rnd(0,SUB.length)]}.${rnd(10,240)}`; }
+function known(ip){ return S.devices.some(d=>d.ip===ip)||S.pending.some(p=>p.ip===ip); }
+
+function autoDetect(method){
+  const vd=VD[rnd(0,VD.length)];
+  let ip,t=0;
+  do{ ip=ipRnd(); t++; }while(known(ip)&&t<30);
+  if(known(ip)) return;
+  const mac=macRnd(vd.p);
+  const dev={pid:S.nPid++,ip,mac,vendor:vd.v,sugType:vd.t,method,detectedAt:new Date()};
+  S.pending.push(dev);
+  // Update passive detection status
+  document.getElementById('detSt').textContent=`🔈 ${method} — ${ip} (${vd.v})`;
+  addAlert(ip,`Appareil détecté via ${method} — ${vd.v} [${mac}]`,'warning');
+  detLog(`NOUVEAU: ${ip} — ${vd.v} — via ${method}`,'new');
+  showNotif(dev);
+  refresh();
+  if(curPg==='disc') renderDisc();
+  renderCards();
+}
+
+function detLog(msg, cls){
+  S.detLog.unshift({msg, cls, t:new Date()});
+  if(S.detLog.length>20) S.detLog.pop();
+  const el=document.getElementById('dlEntries');
+  if(el) el.innerHTML=S.detLog.map(e=>`<span class="dl-entry ${e.cls}">[${e.t.toLocaleTimeString('fr-FR')}] ${e.msg}</span><br>`).join('');
+}
+
+// ══════════════════════════════════
+//  PING LOOP
+// ══════════════════════════════════
+function pingLoop(){
+  S.devices.forEach(d=>{
+    if(d.status==='online'&&Math.random()<0.025){ d.status='offline'; d.pingMs=null; S.pings[d.ip]=null; addAlert(d.name,'Timeout ping — hors ligne','critical'); }
+    else if(d.status==='offline'&&Math.random()<0.35){ d.status='online'; const ms=rnd(5,65); d.pingMs=ms; S.pings[d.ip]=ms; addAlert(d.name,'De nouveau accessible','info'); }
+    else if(d.status==='online'){ const ms=rnd(5,130); d.pingMs=ms; S.pings[d.ip]=ms; if(ms>100) addAlert(d.name,`Latence élevée: ${ms}ms`,'warning'); }
+    if(d.status==='online'){ d.lastSeen=new Date(); S.uptimes[d.ip]=(S.uptimes[d.ip]||0)+0.2; }
+  });
+  refresh(); renderCards();
+  if(curPg==='mon') renderMon();
+  if(S.sel) refreshRP(S.sel);
+}
+
+// ══════════════════════════════════
+//  NOTIFICATION
+// ══════════════════════════════════
+function showNotif(dev){ pQ.push(dev); if(!pShow) nextN(); }
+function nextN(){
+  if(!pQ.length){ pShow=false; return; } pShow=true;
+  const d=pQ.shift();
+  const old=document.getElementById('dn'); if(old) old.remove();
+  const el=document.createElement('div'); el.className='dn'; el.id='dn';
+  el.innerHTML=`<div class="dn-h"><div class="dn-p">📡</div><div><div class="dn-t">Connexion détectée</div><div class="dn-s">via ${d.method}</div></div></div>
+    <div class="dn-ip">${d.ip}</div>
+    <div class="dn-m">MAC : ${d.mac}<br>Fabricant : ${d.vendor}<br>Type suggéré : ${d.sugType}</div>
+    <div class="dn-bts">
+      <button class="dn-id" onclick="openId(${d.pid});document.getElementById('dn').remove();nextN()">🔍 Identifier</button>
+      <button class="dn-sk" onclick="document.getElementById('dn').remove();nextN()">Ignorer</button>
+    </div>`;
+  document.body.appendChild(el);
+  setTimeout(()=>{ if(document.getElementById('dn')===el){el.style.transition='all .3s';el.style.opacity='0';el.style.transform='translateX(-16px)';setTimeout(()=>{el.remove();nextN();},300);} },9000);
+}
+
+// ══════════════════════════════════
+//  IDENTIFY MODAL
+// ══════════════════════════════════
+function openId(pid){
+  const d=S.pending.find(p=>p.pid===pid); if(!d) return;
+  document.getElementById('iPid').value=pid;
+  document.getElementById('iN').value=`${d.vendor.split(' ')[0]}-${d.ip.split('.').pop()}`;
+  document.getElementById('iT').value=d.sugType||'Ordinateur';
+  document.getElementById('iL').value=''; document.getElementById('iA').value='ok';
+  document.getElementById('diG').innerHTML=`
+    <div class="di-f"><div class="lb">IP</div><div class="vl">${d.ip}</div></div>
+    <div class="di-f"><div class="lb">MAC</div><div class="vl s">${d.mac}</div></div>
+    <div class="di-f"><div class="lb">Fabricant</div><div class="vl s">${d.vendor}</div></div>
+    <div class="di-f"><div class="lb">Méthode</div><div class="vl s">${d.method}</div></div>`;
+  document.getElementById('idOv').classList.add('open');
+}
+function closeId(){ document.getElementById('idOv').classList.remove('open'); }
+function confirmId(){
+  const pid=parseInt(document.getElementById('iPid').value);
+  const name=document.getElementById('iN').value.trim(), type=document.getElementById('iT').value;
+  const loc=document.getElementById('iL').value.trim()||'Non spécifié', auth=document.getElementById('iA').value;
+  if(!name){ toast('⚠ Nom requis'); return; }
+  const d=S.pending.find(p=>p.pid===pid); if(!d) return;
+  S.pending=S.pending.filter(p=>p.pid!==pid);
+  if(auth==='ok'){
+    const ms=rnd(5,50);
+    S.devices.push({id:S.nId++,name,ip:d.ip,mac:d.mac,vendor:d.vendor,type,loc,
+      status:'online',blocked:false,isolated:false,firstSeen:d.detectedAt,lastSeen:new Date(),pingMs:ms});
+    S.pings[d.ip]=ms; S.uptimes[d.ip]=0;
+    addAlert(name,`Approuvé: ${name} (${d.ip})`,'info'); toast(`✅ ${name} approuvé`);
+  } else if(auth==='blk'){
+    addAlert(d.ip,`Accès bloqué — MAC: ${d.mac}`,'critical'); toast(`🚫 ${d.ip} bloqué`);
+  } else { S.pending.push({...d,watched:true,name}); addAlert(d.ip,`En surveillance: ${d.ip}`,'warning'); toast(`👁 Surveillance`); }
+  closeId(); renderAll(); refresh();
+}
+function acceptAll(){
+  [...S.pending].forEach(d=>{
+    const name=`${d.vendor.split(' ')[0]}-${d.ip.split('.').pop()}`, ms=rnd(5,50);
+    S.devices.push({id:S.nId++,name,ip:d.ip,mac:d.mac,vendor:d.vendor,type:d.sugType,loc:'Auto-identifié',
+      status:'online',blocked:false,isolated:false,firstSeen:d.detectedAt,lastSeen:new Date(),pingMs:ms});
+    S.pings[d.ip]=ms; S.uptimes[d.ip]=0;
+    addAlert(name,`Identifié auto: ${name} (${d.ip})`,'info');
+  });
+  S.pending=[]; renderAll(); refresh(); toast('✅ Tous acceptés');
+}
+
+// ══════════════════════════════════
+//  SELECTION & CONTROL PANEL
+// ══════════════════════════════════
+function selDev(id){ S.sel=id; renderCards(); refreshRP(id); }
+function refreshRP(id){
+  const d=S.devices.find(x=>x.id===id); if(!d){ rpEmpty(); return; }
+  document.getElementById('rpEmpty').style.display='none';
+  document.getElementById('rpBody').style.display='block';
+  document.getElementById('rpTitle').textContent=d.name;
+  document.getElementById('rpIco').textContent=ICO[d.type]||'❓';
+  document.getElementById('rpName').textContent=d.name;
+  document.getElementById('rpMeta').textContent=`${d.type} — ${d.vendor}`;
+  const on=d.status==='online';
+  document.getElementById('rpStat').innerHTML=
+    `<span class="stag ${on?'on':'off'}">${on?'● En ligne':'● Hors ligne'}</span>`+
+    (d.blocked?'<span class="stag blk" style="margin-left:4px">🚫 Bloqué</span>':'')+
+    (d.isolated?'<span class="stag blk" style="margin-left:4px">🔒 Isolé</span>':'');
+  document.getElementById('rpInfo').innerHTML=`
+    <tr><td>IP</td><td><span class="ipc">${d.ip}</span></td></tr>
+    <tr><td>MAC</td><td>${d.mac}</td></tr>
+    <tr><td>Fabricant</td><td>${d.vendor}</td></tr>
+    <tr><td>Localisation</td><td>${d.loc}</td></tr>
+    <tr><td>Ping</td><td style="color:${d.pingMs&&d.pingMs>100?'var(--a)':d.pingMs?'var(--c)':'var(--r)'}">${d.pingMs?d.pingMs+' ms':'—'}</td></tr>
+    <tr><td>Uptime</td><td style="color:var(--g)">${fmtUp(S.uptimes[d.ip]||0)}</td></tr>`;
+  const dis=(el,v)=>{ if(el) el.classList.toggle('dis',v); };
+  dis(document.getElementById('cb-reboot'),!on);
+  dis(document.getElementById('cb-shutdown'),!on);
+  dis(document.getElementById('cb-ping'),!on);
+  dis(document.getElementById('cb-wake'),on);
+  const blk=document.getElementById('cb-block');
+  if(blk) blk.innerHTML=`<span class="cb-i">${d.blocked?'✅':'🚫'}</span>${d.blocked?'Débloquer':'Bloquer'}`;
+  const iso=document.getElementById('cb-isolate');
+  if(iso) iso.innerHTML=`<span class="cb-i">${d.isolated?'🔓':'🔒'}</span>${d.isolated?'Désisol.':'Isoler'}`;
+}
+function rpEmpty(){
+  document.getElementById('rpEmpty').style.display='flex';
+  document.getElementById('rpBody').style.display='none';
+  document.getElementById('rpTitle').textContent='Panneau de contrôle';
+}
+
+// ══════════════════════════════════
+//  CONTROL ACTIONS
+// ══════════════════════════════════
+function getD(id){ return S.devices.find(x=>x.id===(id!==undefined?id:S.sel)); }
+function tlog(lines){ const t=document.getElementById('rpTerm'); if(!t) return; lines.forEach(l=>{ const s=document.createElement('span'); s.className='tl '+l.c; s.textContent=l.t; t.appendChild(s); }); t.scrollTop=t.scrollHeight; }
+
+function act(type, devId){
+  if(devId!==undefined) S.sel=devId;
+  const d=getD(); if(!d) return;
+  switch(type){
+    case 'ping':     return doPing(d);
+    case 'reboot':   return doReboot(d);
+    case 'shutdown': return doShutdown(d);
+    case 'wake':     return doWake(d);
+    case 'block':    return doBlock(d);
+    case 'isolate':  return doIsolate(d);
+    case 'portscan': return doPortScan(d);
+    case 'rename':   return openRn(d);
+  }
+}
+
+function doPing(d){
+  if(d.status!=='online'){ toast('⚠ Hors ligne'); return; }
+  addAlert(d.name,'Ping lancé','info');
+  tlog([{c:'c',t:`ping -c 4 ${d.ip}`}]);
+  let i=0; const iv=setInterval(()=>{ i++; const ms=rnd(5,75);
+    tlog([{c:'o',t:`64 bytes de ${d.ip}: icmp_seq=${i} ttl=64 time=${ms}ms`}]);
+    if(i>=4){ clearInterval(iv); d.pingMs=ms; S.pings[d.ip]=ms; tlog([{c:'d',t:`4 paquets: 0% perte, moy=${ms}ms`}]); refreshRP(d.id); }
+  }, 600);
+  toast(`📡 Ping ${d.ip}…`);
+}
+function doPortScan(d){
+  if(d.status!=='online'){ toast('⚠ Hors ligne'); return; }
+  addAlert(d.name,'Scan de ports lancé','info');
+  tlog([{c:'c',t:`nmap -sV ${d.ip}`},{c:'d',t:`Scan — ${new Date().toLocaleTimeString('fr-FR')}`}]);
+  const P=[{p:22,s:'ssh',st:'open'},{p:80,s:'http',st:'open'},{p:443,s:'https',st:'open'},{p:3306,s:'mysql',st:Math.random()>.5?'open':'closed'},{p:8080,s:'http-alt',st:Math.random()>.5?'open':'filtered'},{p:21,s:'ftp',st:'closed'},{p:3389,s:'rdp',st:Math.random()>.6?'open':'closed'}];
+  P.forEach((pt,i)=>{ setTimeout(()=>{ tlog([{c:pt.st==='open'?'o':pt.st==='filtered'?'w':'d',t:`${d.ip}  ${String(pt.p).padEnd(6)}/tcp  ${pt.st.padEnd(10)}  ${pt.s}`}]); if(i===P.length-1) tlog([{c:'d',t:`Terminé — ${P.filter(x=>x.st==='open').length} ouvert(s)`}]); }, 400*(i+1)); });
+  toast(`🔍 Scan ${d.ip}`);
+}
+function doReboot(d){
+  if(d.status!=='online'){ toast('⚠ Hors ligne'); return; }
+  if(!confirm(`Redémarrer ${d.name} ?`)) return;
+  d.status='offline'; d.pingMs=null;
+  addAlert(d.name,'Redémarrage initié','warning');
+  tlog([{c:'c',t:`reboot ${d.ip}`},{c:'w',t:`Redémarrage — hors ligne temporairement`}]);
+  toast(`🔄 Redémarrage de ${d.name}…`);
+  refreshRP(d.id); renderCards(); refresh();
+  setTimeout(()=>{ d.status='online'; d.pingMs=rnd(10,55); d.lastSeen=new Date(); S.uptimes[d.ip]=0; addAlert(d.name,'De nouveau en ligne','info'); tlog([{c:'o',t:`${d.name} — en ligne`}]); if(S.sel===d.id) refreshRP(d.id); renderCards(); refresh(); }, rnd(5000,9000));
+}
+function doShutdown(d){
+  if(d.status!=='online'){ toast('⚠ Hors ligne'); return; }
+  if(!confirm(`Éteindre ${d.name} ?`)) return;
+  d.status='offline'; d.pingMs=null;
+  addAlert(d.name,'Arrêt forcé','critical');
+  tlog([{c:'c',t:`shutdown -h now`},{c:'e',t:`${d.name} — éteint`}]);
+  toast(`⏻ ${d.name} éteint`);
+  refreshRP(d.id); renderCards(); refresh();
+}
+function doWake(d){
+  if(d.status==='online'){ toast('ℹ Déjà en ligne'); return; }
+  addAlert(d.name,'Wake-on-LAN envoyé','info');
+  tlog([{c:'c',t:`wakeonlan ${d.mac}`},{c:'o',t:`Paquet WoL → ${d.mac}`}]);
+  toast(`⚡ WoL → ${d.mac}`);
+  setTimeout(()=>{ d.status='online'; d.pingMs=rnd(10,55); d.lastSeen=new Date(); S.uptimes[d.ip]=0; addAlert(d.name,'WoL réussi — démarré','info'); tlog([{c:'o',t:`${d.name} démarré`}]); if(S.sel===d.id) refreshRP(d.id); renderCards(); refresh(); }, rnd(3500,7000));
+}
+function doBlock(d){
+  d.blocked=!d.blocked;
+  addAlert(d.name,d.blocked?`Bloqué: ${d.name}`:`Débloqué: ${d.name}`,d.blocked?'critical':'info');
+  tlog([{c:'c',t:`iptables ${d.blocked?'-A':'-D'} INPUT -s ${d.ip} -j DROP`},{c:d.blocked?'e':'o',t:`${d.name} — ${d.blocked?'bloqué':'débloqué'}`}]);
+  toast(d.blocked?`🚫 ${d.name} bloqué`:`✅ ${d.name} débloqué`);
+  if(S.sel===d.id) refreshRP(d.id);
+  renderCards(); refresh();
+}
+function doIsolate(d){
+  d.isolated=!d.isolated;
+  addAlert(d.name,d.isolated?`${d.name} isolé`:`${d.name} réintégré`,d.isolated?'warning':'info');
+  tlog([{c:'c',t:`vlan assign ${d.ip} ${d.isolated?'quarantine':'production'}`},{c:d.isolated?'w':'o',t:d.isolated?`${d.name} — VLAN quarantaine`:`${d.name} — réseau principal`}]);
+  toast(d.isolated?`🔒 Isolé`:`🔓 Réintégré`);
+  if(S.sel===d.id) refreshRP(d.id);
+  renderCards(); refresh();
+}
+function openRn(d){ document.getElementById('rnId').value=d.id; document.getElementById('rnN').value=d.name; document.getElementById('rnL').value=d.loc; document.getElementById('rnOv').classList.add('open'); }
+function closeRn(){ document.getElementById('rnOv').classList.remove('open'); }
+function confRn(){
+  const id=parseInt(document.getElementById('rnId').value);
+  const name=document.getElementById('rnN').value.trim(), loc=document.getElementById('rnL').value.trim();
+  if(!name){ toast('⚠ Nom requis'); return; }
+  const d=S.devices.find(x=>x.id===id); if(!d) return;
+  const old=d.name; d.name=name; if(loc) d.loc=loc;
+  addAlert(name,`Renommé: ${old} → ${name}`,'info');
+  tlog([{c:'o',t:`Renommé: ${old} → ${name}`}]);
+  toast(`✏️ ${name}`); closeRn(); renderAll(); if(S.sel===id) refreshRP(id);
+}
+
+// ══════════════════════════════════
+//  REMOTE DESKTOP
+// ══════════════════════════════════
+function openRD(){
+  const d=getD(); if(!d){ toast('⚠ Sélectionnez un équipement'); return; }
+  if(d.status!=='online'){ toast('⚠ Équipement hors ligne'); return; }
+  S.rdDev=d;
+  document.getElementById('rdTitle').textContent=`Bureau à distance — ${d.name}`;
+  document.getElementById('rdSub').textContent=`${d.ip} | ${d.mac} | ${d.vendor}`;
+  document.getElementById('rdOverlay').classList.add('open');
+  rdTab('ssh');
+  initSSH(d);
+}
+
+// Also open RD directly from card
+function openRDfromCard(devId){
+  S.sel=devId;
+  refreshRP(devId);
+  openRD();
+}
+
+function closeRD(){ document.getElementById('rdOverlay').classList.remove('open'); S.rdDev=null; }
+function rdMin(){ document.getElementById('rdOverlay').classList.remove('open'); toast(`💻 ${S.rdDev?.name} — réduit`); }
+
+function rdTab(t){
+  document.querySelectorAll('.rtab').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.rtab-pane').forEach(el=>el.classList.remove('active'));
+  document.getElementById('tab-'+t).classList.add('active');
+  document.getElementById('pane-'+t).classList.add('active');
+  if(t==='vnc') initVNC();
+  if(t==='ns')  initNetstat();
+  if(t==='fm')  initFM();
+  if(t==='pm')  initPM();
+}
+
+// ── SSH ──
+function initSSH(d){
+  if(!d) return;
+  const el=document.getElementById('sshTerm'); el.innerHTML='';
+  document.getElementById('sshPrompt').textContent=`root@${d.name.toLowerCase()}:~$`;
+  SSH_CMDS.dev=d;
+  sshLine(`Connexion SSH à ${d.ip}...`,'dim');
+  setTimeout(()=>{
+    sshLine(`Connected to ${d.ip} (${d.name})`,'o');
+    sshLine(`${d.vendor} — ${d.type}`,'dim');
+    sshLine(`Last login: ${fmtD(d.lastSeen)} from 192.168.1.50`,'dim');
+    sshLine(`root@${d.name.toLowerCase()}:~# `, 'o');
+  }, 800);
+  document.getElementById('sshIn').focus();
+}
+function sshLine(txt,cls){ const t=document.getElementById('sshTerm'); const s=document.createElement('span'); s.className='ssh-line '+cls; s.textContent=txt; t.appendChild(s); t.scrollTop=t.scrollHeight; }
+document.getElementById('sshIn').addEventListener('keydown',e=>{ if(e.key==='Enter') sshExec(); });
+function sshExec(){
+  const inp=document.getElementById('sshIn'); const cmd=inp.value.trim(); if(!cmd) return;
+  inp.value='';
+  const d=SSH_CMDS.dev; if(!d) return;
+  sshLine(`root@${d.name.toLowerCase()}:~# ${cmd}`,'cmd');
+  addAlert(d.name,`Commande SSH: ${cmd}`,'info');
+  // Simulate responses
+  setTimeout(()=>{
+    const r=getSshResp(cmd,d);
+    r.forEach(l=>sshLine(l.t,l.c));
+  }, 300);
+}
+function getSshResp(cmd,d){
+  const c=cmd.toLowerCase().split(' ');
+  if(c[0]==='ls') return [{t:'bin  boot  dev  etc  home  lib  media  mnt  opt  proc  root  run  sbin  srv  sys  tmp  usr  var',c:'o'}];
+  if(c[0]==='pwd') return [{t:`/root`,c:'o'}];
+  if(c[0]==='whoami') return [{t:'root',c:'o'}];
+  if(c[0]==='hostname') return [{t:d.name.toLowerCase(),c:'o'}];
+  if(c[0]==='uname') return [{t:`Linux ${d.name.toLowerCase()} 5.15.0-91-generic #101-Ubuntu SMP x86_64 GNU/Linux`,c:'o'}];
+  if(c[0]==='uptime') return [{t:`up ${fmtUp(S.uptimes[d.ip]||0)}, 1 user, load average: ${(Math.random()*0.5).toFixed(2)}, ${(Math.random()*0.3).toFixed(2)}, ${(Math.random()*0.2).toFixed(2)}`,c:'o'}];
+  if(c[0]==='ps') return [
+    {t:'PID  TTY    TIME     CMD',c:'o'},
+    {t:'  1   ?    00:00:01 systemd',c:'o'},
+    {t:'  2   ?    00:00:00 kthreadd',c:'o'},
+    {t:'845   ?    00:00:04 sshd',c:'o'},
+    {t:'1204  ?    00:00:00 cron',c:'o'}];
+  if(c[0]==='df') return [
+    {t:'Filesystem     1K-blocks    Used   Available Use%',c:'o'},
+    {t:'/dev/sda1      20480000  8150000   11200000  43%',c:'o'},
+    {t:'tmpfs            500000      512     499488   1%',c:'o'}];
+  if(c[0]==='free') return [
+    {t:'              total     used    free',c:'o'},
+    {t:`Mem:        8192000  ${rnd(2000000,5000000)} ${rnd(1000000,4000000)}`,c:'o'},
+    {t:'Swap:       2048000        0 2048000',c:'o'}];
+  if(c[0]==='ifconfig'||c[0]==='ip') return [
+    {t:`${d.name.toLowerCase()}: flags=4163<UP,BROADCAST,RUNNING>`,c:'o'},
+    {t:`  inet ${d.ip}  netmask 255.255.255.0  broadcast 192.168.1.255`,c:'o'},
+    {t:`  ether ${d.mac}  txqueuelen 1000`,c:'o'},
+    {t:'  RX packets 28450  bytes 4200341 (4.2 MB)',c:'o'}];
+  if(c[0]==='ping') return [
+    {t:`PING ${c[1]||d.ip} 56 data bytes`,c:'o'},
+    {t:`64 bytes from ${c[1]||d.ip}: icmp_seq=1 ttl=64 time=${rnd(5,60)} ms`,c:'o'},
+    {t:`64 bytes from ${c[1]||d.ip}: icmp_seq=2 ttl=64 time=${rnd(5,60)} ms`,c:'o'}];
+  if(c[0]==='cat'&&c[1]==='/etc/hostname') return [{t:d.name.toLowerCase(),c:'o'}];
+  if(c[0]==='reboot') return [
+    {t:`Broadcast message from root@${d.name.toLowerCase()}`,c:'w'},
+    {t:'The system will reboot now!',c:'w'}];
+  if(c[0]==='shutdown') return [{t:'Shutdown scheduled.',c:'w'}];
+  if(c[0]==='top'||c[0]==='htop') return [
+    {t:`Tasks: 48 total, 1 running, 47 sleeping`,c:'o'},
+    {t:`%Cpu(s): ${rnd(1,30)}.0 us, ${rnd(0,5)}.0 sy, 0.0 ni`,c:'o'},
+    {t:`MiB Mem: 8192.0 total, ${rnd(2000,6000)}.0 used`,c:'o'}];
+  if(c[0]==='netstat'||c[0]==='ss') return [
+    {t:`tcp  ESTABLISHED ${d.ip}:22  192.168.1.50:${rnd(40000,60000)}`,c:'o'},
+    {t:`tcp  LISTEN      ${d.ip}:80  0.0.0.0:*`,c:'o'},
+    {t:`tcp  LISTEN      ${d.ip}:443 0.0.0.0:*`,c:'o'}];
+  if(c[0]==='clear') { document.getElementById('sshTerm').innerHTML=''; return []; }
+  if(c[0]==='exit'||c[0]==='logout') { setTimeout(()=>closeRD(),500); return [{t:`Déconnexion de ${d.ip}`,c:'dim'}]; }
+  if(c[0]==='help'||c[0]==='?') return [
+    {t:'Commandes disponibles:',c:'dim'},
+    {t:'ls, pwd, whoami, hostname, uname, uptime',c:'dim'},
+    {t:'ps, df, free, ifconfig, ip, ping, cat',c:'dim'},
+    {t:'top, htop, netstat, ss, reboot, shutdown, clear, exit',c:'dim'}];
+  return [{t:`-bash: ${c[0]}: command not found`,c:'e'}];
+}
+
+// ── VNC ──
+function initVNC(){
+  document.getElementById('vncConn').style.display='flex';
+  document.getElementById('vncDesktop').style.display='none';
+  setTimeout(()=>{
+    document.getElementById('vncConn').style.display='none';
+    document.getElementById('vncDesktop').style.display='block';
+    document.getElementById('vncClk').textContent=new Date().toLocaleTimeString('fr-FR').slice(0,5);
+  }, 2200);
+}
+function openVncWin(type){
+  const titles={terminal:'Terminal',files:'Gestionnaire de fichiers',settings:'Paramètres système',browser:'Navigateur Web'};
+  const contents={
+    terminal:`<span style="color:var(--g)">root@server:~# </span><span style="color:var(--c)">Prêt</span>`,
+    files:`<span style="color:var(--dim)">/home/admin — 4 éléments</span><br><span>📁 Documents</span>&nbsp;&nbsp;<span>📁 Downloads</span>&nbsp;&nbsp;<span>📄 config.txt</span>`,
+    settings:`<span style="color:var(--dim)">Hostname:</span> ${S.rdDev?.name||'device'}<br><span style="color:var(--dim)">IP:</span> ${S.rdDev?.ip||''}<br><span style="color:var(--dim)">OS:</span> Ubuntu 22.04 LTS`,
+    browser:`<span style="color:var(--c)">http://localhost</span><br><span style="color:var(--dim)">Chargement de la page...</span>`
+  };
+  const desk=document.getElementById('vncDesktop');
+  const win=document.createElement('div');
+  win.className='vnc-win';
+  const x=rnd(50,200), y=rnd(30,100);
+  win.style.cssText=`left:${x}px;top:${y}px;min-width:320px`;
+  win.innerHTML=`<div class="vnc-win-bar" onmousedown="dragWin(event,this.parentElement)">
+    <div class="vnc-win-title">${titles[type]||type}</div>
+    <div style="display:flex;gap:4px">
+      <div style="width:10px;height:10px;border-radius:50%;background:#ffcc00;cursor:pointer"></div>
+      <div style="width:10px;height:10px;border-radius:50%;background:#28c840;cursor:pointer"></div>
+      <div style="width:10px;height:10px;border-radius:50%;background:#ff5f57;cursor:pointer" onclick="this.closest('.vnc-win').remove()"></div>
+    </div>
+  </div>
+  <div class="vnc-win-body">${contents[type]||''}</div>`;
+  desk.appendChild(win);
+}
+function dragWin(e,win){
+  let ox=e.clientX-win.offsetLeft, oy=e.clientY-win.offsetTop;
+  function mv(e){ win.style.left=(e.clientX-ox)+'px'; win.style.top=(e.clientY-oy)+'px'; }
+  function up(){ document.removeEventListener('mousemove',mv); document.removeEventListener('mouseup',up); }
+  document.addEventListener('mousemove',mv); document.addEventListener('mouseup',up);
+}
+
+// ── NETSTAT ──
+function initNetstat(){
+  const d=S.rdDev; if(!d) return;
+  const states=['ESTABLISHED','LISTEN','TIME_WAIT','CLOSE_WAIT'];
+  const ports=[{p:22,s:'ssh'},{p:80,s:'http'},{p:443,s:'https'},{p:3306,s:'mysql'},{p:8080,s:'proxy'}];
+  const rows=ports.filter(()=>Math.random()>.3).map(pt=>`<tr>
+    <td style="color:var(--c)">TCP</td>
+    <td style="font-family:var(--f);font-size:9px">${d.ip}:${pt.p}</td>
+    <td style="font-family:var(--f);font-size:9px">${pt.p===22?'192.168.1.50:'+rnd(40000,60000):'0.0.0.0:*'}</td>
+    <td><span style="font-family:var(--f);font-size:8px;color:${pt.p===22?'var(--g)':'var(--dim)'};padding:2px 6px;background:${pt.p===22?'rgba(0,255,136,.1)':'rgba(46,68,102,.2)'}">${pt.p===22?'ESTABLISHED':'LISTEN'}</span></td>
+    <td style="font-family:var(--f);font-size:9px;color:var(--dim)">${rnd(1,9999)}</td>
+  </tr>`);
+  document.getElementById('nsTb').innerHTML=rows.join('');
+}
+
+// ── FILE MANAGER ──
+function initFM(){
+  document.getElementById('fmTree').innerHTML=['/','/etc','/var','/home','/tmp','/opt','/var/log','/var/www'].map((p,i)=>`<div class="fm-node${i===0?' sel':''}" onclick="fmSelect(this,'${p}')">${p==='/'?'🖥️':'📁'} ${p}</div>`).join('');
+  fmSelect(null,'/');
+}
+function fmSelect(el,path){
+  if(el){ document.querySelectorAll('.fm-node').forEach(n=>n.classList.remove('sel')); el.classList.add('sel'); }
+  const files={
+    '/':['📁 etc','📁 var','📁 home','📁 tmp','📁 opt','📁 usr'],
+    '/etc':['📄 hosts (1.2 KB)','📄 passwd (2.1 KB)','📄 fstab (890 B)','📄 hostname (24 B)','📁 nginx','📁 ssh'],
+    '/var':['📁 log','📁 www','📁 cache'],
+    '/var/log':['📄 syslog (1.2 MB)','📄 auth.log (340 KB)','📄 nginx.log (88 KB)'],
+    '/var/www':['📁 html','📁 api'],
+    '/home':['📁 admin','📁 backup'],
+    '/tmp':['📄 session.tmp (4 KB)','📄 .lock (0 B)'],
+    '/opt':['📁 netwatch','📁 scripts'],
+  };
+  const list=files[path]||['📄 (vide)'];
+  document.getElementById('fmFiles').innerHTML=list.map(f=>`<div class="fm-file"><span class="fm-file-ico">${f.startsWith('📁')?'📁':'📄'}</span><span class="fm-file-name">${f.replace(/📁 |📄 /,'').split(' ')[0]}</span><span class="fm-file-size">${f.split(' ')[1]||''}</span></div>`).join('');
+}
+
+// ── PROCESS MANAGER ──
+function initPM(){
+  const d=S.rdDev; if(!d) return;
+  const procs=[
+    {pid:1,name:'systemd',user:'root',cpu:.1,mem:.3,state:'S'},
+    {pid:845,name:'sshd',user:'root',cpu:.0,mem:.4,state:'S'},
+    {pid:1204,name:'cron',user:'root',cpu:.0,mem:.2,state:'S'},
+    {pid:rnd(1000,9000),name:'nginx',user:'www-data',cpu:rnd(1,8)/10,mem:rnd(5,25)/10,state:'S'},
+    {pid:rnd(1000,9000),name:'mysql',user:'mysql',cpu:rnd(1,15)/10,mem:rnd(10,40)/10,state:'S'},
+    {pid:rnd(1000,9000),name:'node',user:'admin',cpu:rnd(1,20)/10,mem:rnd(10,50)/10,state:'R'},
+    {pid:rnd(1000,9000),name:'bash',user:'root',cpu:.0,mem:.1,state:'S'},
+    {pid:rnd(1000,9000),name:'top',user:'root',cpu:.5,mem:.2,state:'R'},
+  ];
+  document.getElementById('pmTb').innerHTML=procs.map(p=>`<tr>
+    <td style="font-family:var(--f);font-size:9px;color:var(--dim)">${p.pid}</td>
+    <td style="font-family:var(--f);font-size:9px;color:var(--c)">${p.name}</td>
+    <td style="font-family:var(--f);font-size:9px;color:var(--dim)">${p.user}</td>
+    <td style="font-family:var(--f);font-size:9px;color:${p.cpu>1?'var(--a)':'var(--g)'}">${p.cpu.toFixed(1)}</td>
+    <td style="font-family:var(--f);font-size:9px;color:${p.mem>3?'var(--a)':'var(--dim)'}">${p.mem.toFixed(1)}</td>
+    <td><span style="font-family:var(--f);font-size:8px;padding:1px 5px;background:${p.state==='R'?'rgba(0,255,136,.1)':'rgba(46,68,102,.2)'};color:${p.state==='R'?'var(--g)':'var(--dim)'}">${p.state==='R'?'Running':'Sleeping'}</span></td>
+    <td><button onclick="killProc(${p.pid},'${p.name}')" style="background:rgba(255,45,85,.08);border:1px solid rgba(255,45,85,.3);color:var(--r);padding:3px 8px;font-family:var(--f);font-size:8px;cursor:pointer">kill</button></td>
+  </tr>`).join('');
+}
+function killProc(pid,name){
+  if(!confirm(`kill -9 ${pid} (${name}) ?`)) return;
+  addAlert(S.rdDev?.name||'device',`Processus tué: ${name} (PID ${pid})`,'warning');
+  toast(`💀 kill ${pid}`);
+  initPM();
+}
+
+// ══════════════════════════════════
+//  ALERTS
+// ══════════════════════════════════
+function addAlert(src,msg,lvl){ S.alerts.unshift({id:S.nAid++,source:src,msg,level:lvl,date:new Date()}); if(S.alerts.length>200) S.alerts.pop(); refresh(); if(curPg==='alerts') renderAlerts(); }
+function clearAlerts(){ S.alerts=[]; renderAlerts(); refresh(); toast('🗑 Effacé'); }
+
+// ══════════════════════════════════
+//  RENDER
+// ══════════════════════════════════
+function renderAll(){ renderCards(); renderMon(); renderDisc(); renderAlerts(); refresh(); }
+function refresh(){
+  const tot=S.devices.length, on=S.devices.filter(d=>d.status==='online').length, nw=S.pending.length, blk=S.devices.filter(d=>d.blocked).length;
+  document.getElementById('kT').textContent=tot; document.getElementById('kO').textContent=on;
+  document.getElementById('kF').textContent=tot-on; document.getElementById('kN').textContent=nw; document.getElementById('kB').textContent=blk;
+  const cr=S.alerts.filter(a=>a.level==='critical').length;
+  document.getElementById('nc').textContent=cr;
+  document.getElementById('nid-alerts').style.display=cr?'block':'none';
+  document.getElementById('nid-disc').style.display=nw?'block':'none';
+}
+
+let devFlt='all';
+function setF(f){ devFlt=f; document.querySelectorAll('.fb').forEach(b=>b.classList.remove('on')); document.getElementById('fb-'+f).classList.add('on'); renderCards(); }
+
+function renderCards(){
+  const q=(document.getElementById('srch')?.value||'').toLowerCase();
+  let devs=[...S.devices];
+  if(devFlt==='on') devs=devs.filter(d=>d.status==='online');
+  else if(devFlt==='off') devs=devs.filter(d=>d.status==='offline');
+  if(q) devs=devs.filter(d=>d.name.toLowerCase().includes(q)||d.ip.includes(q)||d.type.toLowerCase().includes(q));
+  const pend=devFlt==='all'||devFlt==='new'?S.pending:[];
+  document.getElementById('devGrid').innerHTML=[
+    ...pend.map(d=>`<div class="dc new" onclick="openId(${d.pid})">
+      <div class="dc-h"><div class="dc-ico">${ICO[d.sugType]||'❓'}</div><div class="dc-sr"><div class="sdot new"></div><span class="stag new">Nouveau</span></div></div>
+      <div class="dc-b"><div class="dc-name">Inconnu</div><div class="dc-ip">${d.ip}</div><div class="dc-meta">${d.mac}</div><div class="dc-meta">${d.vendor}</div><div class="dc-meta" style="color:var(--a);margin-top:3px">via ${d.method}</div></div>
+      <div class="dc-acts"><div class="qa id">🔍 Identifier</div></div>
+    </div>`),
+    ...devs.map(d=>{
+      const on=d.status==='online', cls=d.blocked?'blk':on?'on':'off';
+      const sel=S.sel===d.id?' sel':'';
+      let acts='';
+      if(on){
+        acts=`<div class="qa p" onclick="event.stopPropagation();act('ping',${d.id})">📡</div>
+              <div class="qa r" onclick="event.stopPropagation();act('reboot',${d.id})">🔄</div>
+              <div class="qa ${d.blocked?'u':'b'}" onclick="event.stopPropagation();act('block',${d.id})">${d.blocked?'✅':'🚫'}</div>
+              <div class="qa ${d.isolated?'u':'i'}" onclick="event.stopPropagation();act('isolate',${d.id})">${d.isolated?'🔓':'🔒'}</div>
+              <div class="qa rd" onclick="event.stopPropagation();openRDfromCard(${d.id})" title="Bureau à distance">🖥️ Bureau</div>`;
+      } else {
+        acts=`<div class="qa w" onclick="event.stopPropagation();act('wake',${d.id})">⚡ Wake</div>
+              <div class="qa ${d.blocked?'u':'b'}" onclick="event.stopPropagation();act('block',${d.id})">${d.blocked?'✅':'🚫'}</div>`;
+      }
+      return`<div class="dc ${cls}${sel}" onclick="selDev(${d.id})">
+        <div class="dc-h"><div class="dc-ico">${ICO[d.type]||'❓'}</div><div class="dc-sr"><div class="sdot ${d.blocked?'blk':on?'on':'off'}"></div><span class="stag ${d.blocked?'blk':on?'on':'off'}">${d.blocked?'Bloqué':on?'En ligne':'Hors ligne'}</span></div></div>
+        <div class="dc-b"><div class="dc-name">${d.name}</div><div class="dc-ip">${d.ip}</div><div class="dc-meta">${d.type} — ${d.vendor}</div>
+          <div class="dc-ping" style="color:${d.pingMs&&d.pingMs>100?'var(--a)':d.pingMs?'var(--c)':'var(--r)'}">${d.pingMs?'▸ '+d.pingMs+'ms':'▸ Hors ligne'}${d.isolated?' 🔒':''}</div></div>
+        <div class="dc-acts">${acts}</div>
+      </div>`;
+    })
+  ].join('');
+}
+
+function renderMon(){
+  document.getElementById('monTb').innerHTML=S.devices.map(d=>`<tr>
+    <td><strong>${d.name}</strong></td><td><span class="ipc">${d.ip}</span></td>
+    <td><span class="stag ${d.status==='online'?'on':'off'}">${d.status==='online'?'En ligne':'Hors ligne'}</span></td>
+    <td style="font-family:var(--f);font-size:10px;color:${d.pingMs&&d.pingMs>100?'var(--a)':d.pingMs?'var(--c)':'var(--r)'}">${d.pingMs?d.pingMs+'ms':'—'}</td>
+    <td>${d.status==='online'?'<div class="bars"><span></span><span></span><span></span><span></span></div>':'<span style="font-family:var(--f);font-size:8px;color:var(--r)">OFFLINE</span>'}</td>
+    <td style="font-family:var(--f);font-size:9px;color:var(--dim)">${fmtUp(S.uptimes[d.ip]||0)}</td>
+    <td style="font-family:var(--f);font-size:9px;color:${d.blocked?'var(--r)':'var(--dim)'}">${d.blocked?'OUI':'—'}</td>
+    <td style="font-family:var(--f);font-size:9px;color:${d.isolated?'var(--p)':'var(--dim)'}">${d.isolated?'OUI':'—'}</td>
+    <td><button onclick="S.sel=${d.id};refreshRP(${d.id});openRD()" style="background:rgba(255,107,53,.08);border:1px solid rgba(255,107,53,.3);color:var(--o);padding:4px 8px;font-family:var(--f);font-size:8px;cursor:pointer;letter-spacing:1px;${d.status!=='online'?'opacity:.3;pointer-events:none':''}" ${d.status!=='online'?'disabled':''}>🖥️ RD</button></td>
+    <td style="font-family:var(--f);font-size:8px;color:var(--dim)">${fmtD(d.lastSeen)}</td>
+  </tr>`).join('');
+}
+
+function renderDisc(){
+  document.getElementById('pCnt').textContent=S.pending.length;
+  document.getElementById('pendTb').innerHTML=S.pending.length
+    ? S.pending.map(d=>`<tr>
+        <td><span class="ipc">${d.ip}</span></td><td><span class="macc">${d.mac}</span></td>
+        <td style="font-size:11px">${d.vendor}</td>
+        <td>${ICO[d.sugType]||'❓'} ${d.sugType}</td>
+        <td style="font-family:var(--f);font-size:8px;color:var(--a)">${d.method}</td>
+        <td style="font-family:var(--f);font-size:8px;color:var(--dim)">${fmtD(d.detectedAt)}</td>
+        <td><button onclick="openId(${d.pid})" style="background:rgba(155,89,255,.1);border:1px solid rgba(155,89,255,.3);color:var(--p);padding:5px 10px;font-family:var(--f);font-size:8px;cursor:pointer;text-transform:uppercase;letter-spacing:1px">🔍 Identifier</button></td>
+      </tr>`).join('')
+    : '<tr><td colspan="7" style="padding:16px;text-align:center;color:var(--mu);font-size:11px">Aucun appareil en attente</td></tr>';
+  document.getElementById('appTb').innerHTML=S.devices.map(d=>`<tr>
+    <td><strong>${d.name}</strong></td><td><span class="ipc">${d.ip}</span></td>
+    <td><span class="macc">${d.mac}</span></td>
+    <td>${ICO[d.type]||'❓'} ${d.type}</td>
+    <td><span class="stag ${d.status==='online'?'on':'off'}">${d.status==='online'?'En ligne':'Hors ligne'}</span></td>
+    <td style="font-family:var(--f);font-size:8px;color:var(--dim)">${fmtD(d.firstSeen)}</td>
+  </tr>`).join('');
+}
+
+function renderAlerts(){
+  document.getElementById('altTb').innerHTML=S.alerts.length
+    ? S.alerts.map(a=>`<tr>
+        <td><span class="stag ${a.level==='critical'?'off':a.level==='warning'?'new':'on'}">${a.level==='critical'?'CRITIQUE':a.level==='warning'?'ALERTE':'INFO'}</span></td>
+        <td style="font-family:var(--f);font-size:10px">${a.source}</td>
+        <td style="font-size:11px">${a.msg}</td>
+        <td style="font-family:var(--f);font-size:8px;color:var(--dim)">${fmtD(a.date)}</td>
+      </tr>`).join('')
+    : '<tr><td colspan="4" style="padding:16px;text-align:center;color:var(--mu)">Aucune alerte</td></tr>';
+}
+
+// ══════════════════════════════════
+//  NAV
+// ══════════════════════════════════
+function goPage(p){
+  curPg=p;
+  document.querySelectorAll('.pg').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.ni').forEach(el=>el.classList.remove('active'));
+  document.getElementById('pg-'+p).classList.add('active');
+  const ni=document.getElementById('ni-'+p); if(ni) ni.classList.add('active');
+  if(p==='dash') renderCards();
+  if(p==='mon')  renderMon();
+  if(p==='disc') renderDisc();
+  if(p==='alerts') renderAlerts();
+  refresh();
+}
+
+// ══════════════════════════════════
+//  UTILS
+// ══════════════════════════════════
+function rnd(a,b){ return Math.floor(Math.random()*(b-a)+a); }
+function fmtD(d){ if(!d) return'—'; return new Date(d).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}); }
+function fmtUp(m){ if(m<1) return'<1m'; if(m<60) return`${Math.floor(m)}m`; if(m<1440) return`${Math.floor(m/60)}h${Math.floor(m%60)}m`; return`${Math.floor(m/1440)}j ${Math.floor((m%1440)/60)}h`; }
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.style.display='block'; setTimeout(()=>t.style.display='none',2500); }
+
+document.getElementById('idOv').addEventListener('click',function(e){ if(e.target===this) closeId(); });
+document.getElementById('rnOv').addEventListener('click',function(e){ if(e.target===this) closeRn(); });
+document.getElementById('rdOverlay').addEventListener('click',function(e){ if(e.target===this) closeRD(); });
+</script>
+</body>
+</html>
